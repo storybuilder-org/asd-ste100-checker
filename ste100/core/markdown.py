@@ -74,7 +74,7 @@ _PATH_CONTENT = re.compile(
 
 _CODE_URL = re.compile(r"https?://[^\s\"'`<>()\[\]{}]*[^\s\"'`<>()\[\]{}.,;:!?]")
 # A placeholder such as <n> is part of the word around it.
-_CODE_CHUNK = re.compile(r"(?:<\w+>|[^\s\"'`<>()\[\]{}=;,|&*+!?])+")
+_CODE_CHUNK = re.compile(r"(?:<\w+>|\$\{\w+\}|[^\s\"'`<>()\[\]{}=;,|&*+!?])+")
 # A path inside code: a drive and backslashes (D:\dev\src), or a word and
 # forward slashes (process/word-lists/shared.yaml, ~/.claude). An RTF code
 # such as \rtf1 or a\par is not a path.
