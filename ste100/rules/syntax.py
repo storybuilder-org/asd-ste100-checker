@@ -177,13 +177,59 @@ def _passive_verbs(sent: Span) -> list[tuple[Token, str, bool]]:
     return hits
 
 
-def check_passive(doc: Doc, context: AnalysisContext) -> list[Finding]:
-    """Flag verbal passive voice in procedures (Rule 3.6).
+def _description_passives(doc: Doc, context: AnalysisContext) -> list[Finding]:
+    """Passives with a "by" agent in descriptive text: the agent is known."""
+    findings: list[Finding] = []
+    for sent in doc.sents:
+        if is_non_prose(sent):
+            continue
+        for verb, cue, _high in _passive_verbs(sent):
+            if "agent" not in cue.split("+"):
+                continue
+            if verb.i in context.name_tokens or verb.i in context.code_word_tokens:
+                continue
+            agent = next(c for c in verb.children if c.dep_ == "agent")
+            if not any(c.dep_ == "pobj" for c in agent.children):
+                continue
+            findings.append(
+                Finding(
+                    rule_id=RULE_PASSIVE,
+                    severity=Severity.ERROR,
+                    message=(
+                        f"The agent of the passive '{verb.text}' is known "
+                        f"('{agent.text} ...'). Use the active voice (Rule 3.6)."
+                    ),
+                    start=verb.idx,
+                    end=verb.idx + len(verb.text),
+                    sentence=sentence_index(doc, sent),
+                    evidence={
+                        "confidence": 0.9,
+                        "parse_cue": cue,
+                        "text_type": TextType.DESCRIPTION.value,
+                        "rule_ref": "Rule 3.6",
+                        "step_context": False,
+                    },
+                    suggestions=[
+                        Suggestion(
+                            replacement="Rewrite in active voice, with the agent as the subject",
+                            confidence=0.9,
+                            automatic=False,
+                        )
+                    ],
+                )
+            )
+    return findings
 
-    Descriptive text: skip (prefer skip when agent unknown / descriptive).
+
+def check_passive(doc: Doc, context: AnalysisContext) -> list[Finding]:
+    """Flag verbal passive voice (Rule 3.6).
+
+    Procedures: each verbal passive. Descriptive text may use the passive
+    only if the agent is unknown, so there only a passive with a "by" agent
+    is flagged ("The file is read by the reviewer.").
     """
     if context.text_type is TextType.DESCRIPTION:
-        return []
+        return _description_passives(doc, context)
     if context.text_type is not TextType.PROCEDURE:
         _exhaustive: Never = context.text_type
         raise AssertionError(f"Unhandled TextType: {_exhaustive}")

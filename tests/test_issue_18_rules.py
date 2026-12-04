@@ -197,3 +197,24 @@ def test_entry_listed_as_noun_and_verb_is_not_a_finding(tmp_path) -> None:
 
 def test_noun_entry_with_an_approved_verb_is_not_a_finding(tmp_path) -> None:
     assert _pos(tmp_path, "1. Check the branch.\n", "procedure") == []
+
+
+# Rule 3.6: in descriptive writing, the passive only if the agent is unknown.
+
+
+def _passive(text: str, text_type: str) -> list[str]:
+    result = analyze(text, text_type, markdown=True)
+    return [text[f.start : f.end] for f in result.findings if f.rule_id == "STE-PASSIVE"]
+
+
+def test_description_passive_with_by_agent_is_a_finding() -> None:
+    assert _passive("The file is read by the reviewer.\n", "description") == ["read"]
+
+
+def test_description_passive_without_agent_is_not_a_finding() -> None:
+    assert _passive("The file is read.\n", "description") == []
+
+
+def test_procedure_passive_without_agent_is_still_a_finding() -> None:
+    assert _passive("1. The valve is closed by the operator.\n2. The file is read.\n",
+                    "procedure") != []

@@ -49,14 +49,24 @@ def test_passive_error_on_numbered_procedural_step(
     assert "auxpass" in findings[0].evidence["parse_cue"]
 
 
-def test_passive_skipped_for_description(
+def test_passive_without_agent_skipped_for_description(
+    dictionary_engine: DictionaryEngine,
+) -> None:
+    text = "The valve is closed after the test."
+    nlp = get_nlp()
+    doc = nlp(text)
+    findings = check_passive(doc, _ctx(text, TextType.DESCRIPTION, dictionary_engine))
+    assert findings == []
+
+
+def test_passive_with_by_agent_flagged_for_description(
     dictionary_engine: DictionaryEngine,
 ) -> None:
     text = "The valve is closed by the operator."
     nlp = get_nlp()
     doc = nlp(text)
     findings = check_passive(doc, _ctx(text, TextType.DESCRIPTION, dictionary_engine))
-    assert findings == []
+    assert [f.evidence["rule_ref"] for f in findings] == ["Rule 3.6"]
 
 
 def test_adjective_participle_not_flagged_as_passive(

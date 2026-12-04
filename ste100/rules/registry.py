@@ -130,7 +130,8 @@ RULES: dict[str, RuleRegistration] = {
         severity=Severity.ERROR,
         description=(
             "Prefer active voice in procedures; verbal passive is flagged "
-            "(Rule 3.6). Candidate-aware severity."
+            "(Rule 3.6). In descriptions, only a passive with a 'by' agent is "
+            "flagged. Candidate-aware severity."
         ),
         title="Active voice (passive detected)",
         rule_ref="Rule 3.6",
@@ -138,7 +139,7 @@ RULES: dict[str, RuleRegistration] = {
             "Rewrite in active voice.",
             "In procedures, prefer an imperative instruction.",
         ),
-        text_type_scope="procedure",
+        text_type_scope="both",
     ),
     "STE-IMPERATIVE": RuleRegistration(
         rule_id="STE-IMPERATIVE",
