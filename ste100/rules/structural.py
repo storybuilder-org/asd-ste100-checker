@@ -1,4 +1,5 @@
-"""Structural heuristics: units and number formatting (Tier-1, modest)."""
+"""Structural rules: units and number formatting, the semicolon (Rule 8.1)
+and the paragraph length (Rule 6.6)."""
 
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ from ste100.core.schema import Finding, Severity, Suggestion
 from ste100.rules.context import AnalysisContext
 
 RULE_UNITS = "STE-UNITS-FORMAT"
+RULE_SEMICOLON = "STE-SEMICOLON"
 
 # Common SI / technical units glued to numbers (prefer "10 mm")
 _GLUED_UNIT = re.compile(
@@ -169,4 +171,45 @@ def check_units_format(doc: Doc, context: AnalysisContext) -> list[Finding]:
             )
         )
 
+    return findings
+
+
+# An HTML character reference (&amp; &#59;) ends in a semicolon that is not
+# punctuation of the text.
+_CHAR_REFERENCE = re.compile(r"&(?:[A-Za-z]+|#\d+|#x[0-9A-Fa-f]+);")
+
+
+def check_semicolon(doc: Doc, context: AnalysisContext) -> list[Finding]:
+    """Flag each semicolon of the text (Rule 8.1).
+
+    A semicolon in code, in a name or in a URL is not punctuation of the
+    text. With Markdown, the pre-pass already makes each semicolon in code a
+    space.
+    """
+    text = context.text
+    name_spans = [
+        (t.idx, t.idx + len(t.text))
+        for t in doc
+        if t.i in context.name_tokens or t.i in context.code_word_tokens
+    ]
+    references = [m.span() for m in _CHAR_REFERENCE.finditer(text)]
+    findings: list[Finding] = []
+    for match in re.finditer(";", text):
+        at = match.start()
+        if any(a <= at < b for a, b in (*name_spans, *references)):
+            continue
+        findings.append(
+            Finding(
+                rule_id=RULE_SEMICOLON,
+                severity=Severity.ERROR,
+                message=(
+                    "Do not use a semicolon. Write two sentences (Rule 8.1)."
+                ),
+                start=at,
+                end=at + 1,
+                sentence=None,
+                evidence={"rule_ref": "Rule 8.1"},
+                suggestions=[],
+            )
+        )
     return findings

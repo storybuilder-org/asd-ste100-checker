@@ -12,7 +12,7 @@ from ste100.rules.semantic import (
     check_topic_sentence,
 )
 from ste100.rules.sentence import check_one_instruction, check_sentence_length
-from ste100.rules.structural import check_units_format
+from ste100.rules.structural import check_semicolon, check_units_format
 from ste100.rules.syntax import (
     check_imperative,
     check_noun_cluster,
@@ -96,6 +96,16 @@ RULES: dict[str, RuleRegistration] = {
         title="Units formatting",
         rule_ref="STE units formatting",
         fix_hints=("Insert a space between the number and the unit (e.g. 10 mm).",),
+        text_type_scope="both",
+    ),
+    "STE-SEMICOLON": RuleRegistration(
+        rule_id="STE-SEMICOLON",
+        check=check_semicolon,
+        severity=Severity.ERROR,
+        description="Do not use the semicolon (Rule 8.1).",
+        title="Semicolon",
+        rule_ref="Rule 8.1",
+        fix_hints=("Write two sentences in place of the semicolon.",),
         text_type_scope="both",
     ),
     "STE-PASSIVE": RuleRegistration(

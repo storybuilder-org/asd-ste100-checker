@@ -9,7 +9,7 @@ from ste100.rules.semantic import (
     check_topic_sentence,
 )
 from ste100.rules.sentence import check_one_instruction, check_sentence_length
-from ste100.rules.structural import check_units_format
+from ste100.rules.structural import check_semicolon, check_units_format
 from ste100.rules.syntax import (
     check_imperative,
     check_noun_cluster,
@@ -31,6 +31,7 @@ __all__ = [
     "check_pos_mismatch",
     "check_pronoun_ambiguity",
     "check_semantic",
+    "check_semicolon",
     "check_sentence_length",
     "check_syntax",
     "check_topic_sentence",
