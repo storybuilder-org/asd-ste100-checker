@@ -12,7 +12,11 @@ from ste100.rules.semantic import (
     check_topic_sentence,
 )
 from ste100.rules.sentence import check_one_instruction, check_sentence_length
-from ste100.rules.structural import check_semicolon, check_units_format
+from ste100.rules.structural import (
+    check_paragraph_length,
+    check_semicolon,
+    check_units_format,
+)
 from ste100.rules.syntax import (
     check_imperative,
     check_noun_cluster,
@@ -107,6 +111,16 @@ RULES: dict[str, RuleRegistration] = {
         rule_ref="Rule 8.1",
         fix_hints=("Write two sentences in place of the semicolon.",),
         text_type_scope="both",
+    ),
+    "STE-PARAGRAPH-LENGTH": RuleRegistration(
+        rule_id="STE-PARAGRAPH-LENGTH",
+        check=check_paragraph_length,
+        severity=Severity.ERROR,
+        description="Descriptive paragraphs max six sentences (Rule 6.6).",
+        title="Paragraph length",
+        rule_ref="Rule 6.6",
+        fix_hints=("Divide the paragraph into two smaller paragraphs.",),
+        text_type_scope="description",
     ),
     "STE-PASSIVE": RuleRegistration(
         rule_id="STE-PASSIVE",

@@ -60,3 +60,44 @@ def test_semicolon_in_plain_english_part_is_not_a_finding() -> None:
     )
     result = analyze(text, text_type="description", markdown=True)
     assert "STE-SEMICOLON" not in _rules(result)
+
+
+# Rule 6.6: no paragraph of more than six sentences.
+
+SENTENCE = "The tool reads the file. "
+
+
+def test_paragraph_of_seven_sentences_is_a_finding() -> None:
+    text = SENTENCE * 7 + "\n"
+    result = analyze(text, text_type="description", markdown=True)
+    assert _refs(result, "STE-PARAGRAPH-LENGTH") == ["Rule 6.6"]
+
+
+def test_paragraph_of_seven_sentences_in_plain_text_is_a_finding() -> None:
+    result = analyze(SENTENCE * 7, text_type="description")
+    assert "STE-PARAGRAPH-LENGTH" in _rules(result)
+
+
+def test_paragraph_of_six_sentences_is_not_a_finding() -> None:
+    text = SENTENCE * 6 + "\n\n" + SENTENCE * 6 + "\n"
+    result = analyze(text, text_type="description", markdown=True)
+    assert "STE-PARAGRAPH-LENGTH" not in _rules(result)
+
+
+def test_list_items_and_table_rows_are_not_one_paragraph() -> None:
+    items = "".join(f"- {SENTENCE}\n" for _ in range(7))
+    rows = "| A | B |\n|---|---|\n" + "".join(f"| {SENTENCE} | {SENTENCE} |\n" for _ in range(4))
+    result = analyze(items + "\n" + rows, text_type="description", markdown=True)
+    assert "STE-PARAGRAPH-LENGTH" not in _rules(result)
+
+
+def test_lines_of_code_are_not_sentences_of_a_paragraph() -> None:
+    text = SENTENCE * 5 + "\n```\nrun a.\nrun b.\nrun c.\n```\n"
+    result = analyze(text, text_type="description", markdown=True)
+    assert "STE-PARAGRAPH-LENGTH" not in _rules(result)
+
+
+def test_paragraph_rule_is_for_description_only() -> None:
+    text = "Close the valve. " * 7 + "\n"
+    result = analyze(text, text_type="procedure", markdown=True)
+    assert "STE-PARAGRAPH-LENGTH" not in _rules(result)
