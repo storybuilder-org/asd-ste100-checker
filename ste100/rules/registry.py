@@ -10,6 +10,7 @@ from ste100.rules.semantic import (
     check_pos_mismatch,
     check_pronoun_ambiguity,
     check_topic_sentence,
+    check_word_list_pos,
 )
 from ste100.rules.sentence import check_one_instruction, check_sentence_length
 from ste100.rules.structural import (
@@ -242,6 +243,22 @@ RULES: dict[str, RuleRegistration] = {
         fix_hints=(
             "Use the approved part of speech.",
             "Rewrite with an approved alternative for the intended sense.",
+        ),
+        text_type_scope="both",
+    ),
+    "STE-WORD-LIST-POS": RuleRegistration(
+        rule_id="STE-WORD-LIST-POS",
+        check=check_word_list_pos,
+        severity=Severity.ERROR,
+        description=(
+            "A word-list technical noun is not a verb (Rule 1.7), and a "
+            "word-list technical verb is not a noun (Rule 1.13)."
+        ),
+        title="Word-list part of speech",
+        rule_ref="Rule 1.7 / 1.13",
+        fix_hints=(
+            "Use the word in the part of speech of its word-list entry.",
+            "Rewrite with an approved verb (or noun) for the intended sense.",
         ),
         text_type_scope="both",
     ),

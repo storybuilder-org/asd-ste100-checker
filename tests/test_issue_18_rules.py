@@ -148,3 +148,52 @@ def test_ing_name_in_code_is_not_a_finding(tmp_path) -> None:
     result = analyze("The tool reads `starting` from the file.\n", "description",
                      [str(glossary)], markdown=True)
     assert _ing(result) == []
+
+
+# Rules 1.7 and 1.13: a technical noun is not a verb, and a technical verb is
+# not a noun.
+
+WORD_LIST = (
+    "technical_nouns:\n"
+    "  - word: review\n"
+    "  - word: reviewer\n"
+    "  - word: branch\n"
+    "  - word: commit\n"
+    "  - word: check\n"
+    "technical_verbs:\n"
+    "  - word: merge\n"
+    "  - word: commit\n"
+)
+
+
+def _pos(tmp_path, text: str, text_type: str = "description") -> list[tuple[str, str]]:
+    glossary = tmp_path / "words.yaml"
+    glossary.write_text(WORD_LIST, encoding="utf-8")
+    result = analyze(text, text_type, [str(glossary)], markdown=True)
+    return [
+        (f.evidence.get("word"), f.evidence.get("rule_ref"))
+        for f in result.findings
+        if f.rule_id == "STE-WORD-LIST-POS"
+    ]
+
+
+def test_noun_only_entry_used_as_verb_is_a_finding(tmp_path) -> None:
+    assert _pos(tmp_path, "The reviewer reviews the design.\n") == [("reviews", "Rule 1.7")]
+
+
+def test_verb_only_entry_used_as_noun_is_a_finding(tmp_path) -> None:
+    assert _pos(tmp_path, "1. Do the merge.\n", "procedure") == [("merge", "Rule 1.13")]
+
+
+def test_entries_used_in_their_own_part_of_speech_are_not_findings(tmp_path) -> None:
+    text = "The reviewer writes the review.\n\nMerge the branch.\n"
+    assert _pos(tmp_path, text) == []
+
+
+def test_entry_listed_as_noun_and_verb_is_not_a_finding(tmp_path) -> None:
+    text = "1. Commit the change.\n2. Push the commit.\n"
+    assert _pos(tmp_path, text, "procedure") == []
+
+
+def test_noun_entry_with_an_approved_verb_is_not_a_finding(tmp_path) -> None:
+    assert _pos(tmp_path, "1. Check the branch.\n", "procedure") == []

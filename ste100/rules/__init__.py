@@ -7,6 +7,7 @@ from ste100.rules.semantic import (
     check_pronoun_ambiguity,
     check_semantic,
     check_topic_sentence,
+    check_word_list_pos,
 )
 from ste100.rules.sentence import check_one_instruction, check_sentence_length
 from ste100.rules.structural import (
@@ -45,6 +46,7 @@ __all__ = [
     "check_units_format",
     "check_verb_form",
     "check_vocabulary",
+    "check_word_list_pos",
     "get_all_checks",
     "get_rule_meta",
 ]
