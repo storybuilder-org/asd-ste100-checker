@@ -158,14 +158,14 @@ def check_one_instruction(doc: Doc, context: AnalysisContext) -> list[Finding]:
                 rule_id=RULE_ONE_INSTRUCTION,
                 severity=Severity.WARNING,
                 message=(
-                    "Procedural sentence appears to contain more than one instruction; "
-                    "split into separate steps."
+                    "Procedural sentence appears to contain more than one instruction. "
+                    "Split it into separate steps (Rule 5.2)."
                 ),
                 start=sent.start_char,
                 end=sent.end_char,
                 sentence=sentence_index(doc, sent),
                 evidence={
-                    "rule_ref": "Rule 3.3",
+                    "rule_ref": "Rule 5.2",
                     "imperative_verbs": [t.text for t in verbs],
                 },
                 suggestions=[],
