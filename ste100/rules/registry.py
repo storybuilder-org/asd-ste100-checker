@@ -72,10 +72,11 @@ RULES: dict[str, RuleRegistration] = {
         check=check_sentence_length,
         severity=Severity.ERROR,
         description=(
-            "Procedural sentences max 20 words; descriptive max 25 words (Rule 2.2)."
+            "Procedural sentences max 20 words (Rule 5.1); descriptive max 25 "
+            "words (Rule 6.3)."
         ),
         title="Sentence length",
-        rule_ref="Rule 2.2 / 5.1 / 6.1",
+        rule_ref="Rule 5.1 / 6.3",
         fix_hints=("Split into shorter sentences that stay within the word limit.",),
         text_type_scope="both",
     ),

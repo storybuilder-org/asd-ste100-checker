@@ -218,3 +218,34 @@ def test_description_passive_without_agent_is_not_a_finding() -> None:
 def test_procedure_passive_without_agent_is_still_a_finding() -> None:
     assert _passive("1. The valve is closed by the operator.\n2. The file is read.\n",
                     "procedure") != []
+
+
+# The rule numbers of two findings.
+
+LONG_SENTENCE = (
+    "The tool reads each line of the file and then the tool shows each error of "
+    "the text on the screen of the computer for the person who uses it."
+)  # 30 words
+
+
+def _finding(text: str, text_type: str, rule_id: str):
+    return next(f for f in analyze(text, text_type).findings if f.rule_id == rule_id)
+
+
+def test_sentence_length_cites_rule_5_1_in_procedure() -> None:
+    finding = _finding(LONG_SENTENCE, "procedure", "STE-SENTENCE-LENGTH")
+    assert finding.evidence["rule_ref"] == "Rule 5.1"
+    assert "(Rule 5.1)" in finding.message
+
+
+def test_sentence_length_cites_rule_6_3_in_description() -> None:
+    finding = _finding(LONG_SENTENCE, "description", "STE-SENTENCE-LENGTH")
+    assert finding.evidence["rule_ref"] == "Rule 6.3"
+    assert "(Rule 6.3)" in finding.message
+
+
+def test_one_instruction_cites_rule_5_2() -> None:
+    finding = _finding("Remove the cover and clean the surface.", "procedure",
+                       "STE-ONE-INSTRUCTION")
+    assert finding.evidence["rule_ref"] == "Rule 5.2"
+    assert "(Rule 5.2)" in finding.message

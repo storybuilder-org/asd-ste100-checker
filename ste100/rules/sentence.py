@@ -26,6 +26,16 @@ def _max_words(text_type: TextType) -> int:
     raise AssertionError(f"Unhandled TextType: {_exhaustive}")
 
 
+def _length_rule(text_type: TextType) -> str:
+    """Rule 5.1 for procedures, Rule 6.3 for descriptions."""
+    if text_type is TextType.PROCEDURE:
+        return "Rule 5.1"
+    if text_type is TextType.DESCRIPTION:
+        return "Rule 6.3"
+    _exhaustive: Never = text_type
+    raise AssertionError(f"Unhandled TextType: {_exhaustive}")
+
+
 def _word_count(sent: Span) -> int:
     return sum(1 for t in sent if not t.is_space and not t.is_punct)
 
@@ -104,6 +114,7 @@ def _coordinated_imperatives(sent: Span) -> list[Token]:
 def check_sentence_length(doc: Doc, context: AnalysisContext) -> list[Finding]:
     """Flag sentences that exceed STE Issue 9 length limits."""
     limit = _max_words(context.text_type)
+    rule_ref = _length_rule(context.text_type)
     findings: list[Finding] = []
     for sent in doc.sents:
         count = _word_count(sent)
@@ -115,13 +126,13 @@ def check_sentence_length(doc: Doc, context: AnalysisContext) -> list[Finding]:
                 severity=Severity.ERROR,
                 message=(
                     f"Sentence has {count} words; maximum for "
-                    f"{context.text_type.value} text is {limit} (Rule 2.2)."
+                    f"{context.text_type.value} text is {limit} ({rule_ref})."
                 ),
                 start=sent.start_char,
                 end=sent.end_char,
                 sentence=sentence_index(doc, sent),
                 evidence={
-                    "rule_ref": "Rule 2.2",
+                    "rule_ref": rule_ref,
                     "word_count": count,
                     "limit": limit,
                     "text_type": context.text_type.value,
