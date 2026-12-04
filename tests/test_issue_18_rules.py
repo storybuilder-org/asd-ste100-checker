@@ -101,3 +101,50 @@ def test_paragraph_rule_is_for_description_only() -> None:
     text = "Close the valve. " * 7 + "\n"
     result = analyze(text, text_type="procedure", markdown=True)
     assert "STE-PARAGRAPH-LENGTH" not in _rules(result)
+
+
+# Rule 3.5: the "-ing" form of a verb only as a technical noun or as a
+# modifier in a technical noun.
+
+
+def _ing(result) -> list[str]:
+    return [f.evidence.get("word") for f in result.findings if f.rule_id == "STE-ING-FORM"]
+
+
+def test_ing_form_of_approved_verb_as_verb_is_a_finding() -> None:
+    result = analyze("1. Run the check before starting the build.\n", "procedure", markdown=True)
+    assert _ing(result) == ["starting"]
+    assert _refs(result, "STE-ING-FORM") == ["Rule 3.5"]
+
+
+def test_ing_form_in_description_is_a_finding() -> None:
+    result = analyze("The tool stops the test after starting the build.\n", "description",
+                     markdown=True)
+    assert _ing(result) == ["starting"]
+
+
+def test_approved_ing_nouns_and_adjectives_are_not_findings() -> None:
+    text = "Close the opening. Install the missing bolts. Remove the remaining parts.\n"
+    result = analyze(text, "procedure", markdown=True)
+    assert _ing(result) == []
+
+
+def test_ing_modifier_in_a_technical_noun_is_not_a_finding() -> None:
+    result = analyze("Clean the grinding wheel.\n", "procedure", markdown=True)
+    assert _ing(result) == []
+
+
+def test_ing_word_list_entry_is_not_a_finding(tmp_path) -> None:
+    glossary = tmp_path / "words.yaml"
+    glossary.write_text("technical_nouns:\n  - word: logging\n", encoding="utf-8")
+    result = analyze("The tool stops logging the errors.\n", "description",
+                     [str(glossary)], markdown=True)
+    assert _ing(result) == []
+
+
+def test_ing_name_in_code_is_not_a_finding(tmp_path) -> None:
+    glossary = tmp_path / "words.yaml"
+    glossary.write_text("technical_nouns:\n  - word: starting\n", encoding="utf-8")
+    result = analyze("The tool reads `starting` from the file.\n", "description",
+                     [str(glossary)], markdown=True)
+    assert _ing(result) == []

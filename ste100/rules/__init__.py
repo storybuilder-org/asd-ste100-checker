@@ -16,6 +16,7 @@ from ste100.rules.structural import (
 )
 from ste100.rules.syntax import (
     check_imperative,
+    check_ing_form,
     check_noun_cluster,
     check_passive,
     check_syntax,
@@ -29,6 +30,7 @@ __all__ = [
     "RULES",
     "RuleRegistration",
     "check_imperative",
+    "check_ing_form",
     "check_noun_cluster",
     "check_one_instruction",
     "check_paragraph_length",

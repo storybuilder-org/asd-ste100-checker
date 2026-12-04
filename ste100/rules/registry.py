@@ -19,6 +19,7 @@ from ste100.rules.structural import (
 )
 from ste100.rules.syntax import (
     check_imperative,
+    check_ing_form,
     check_noun_cluster,
     check_passive,
     check_verb_form,
@@ -167,6 +168,21 @@ RULES: dict[str, RuleRegistration] = {
             "Use infinitive, imperative, simple present/past/future, or past "
             "participle as adjective only.",
             "Avoid progressive, perfect, and modal+passive stacks.",
+        ),
+        text_type_scope="both",
+    ),
+    "STE-ING-FORM": RuleRegistration(
+        rule_id="STE-ING-FORM",
+        check=check_ing_form,
+        severity=Severity.ERROR,
+        description=(
+            "Use the \"-ing\" form of a verb only as a technical noun or as a "
+            "modifier in a technical noun (Rule 3.5)."
+        ),
+        title="\"-ing\" form",
+        rule_ref="Rule 3.5",
+        fix_hints=(
+            "Use a different construction: 'before you start', not 'before starting'.",
         ),
         text_type_scope="both",
     ),
