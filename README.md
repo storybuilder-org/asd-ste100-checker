@@ -252,10 +252,13 @@ only.
 
 | Rule ID            | STE mapping     | Scope     | Notes                                                                                          |
 | ------------------ | --------------- | --------- | ---------------------------------------------------------------------------------------------- |
-| `STE-PASSIVE`      | Rule 3.6        | procedure | Verbal passive; adjective participles (Rule 3.3) are not flagged. Descriptive text is skipped. |
+| `STE-PASSIVE`      | Rule 3.6        | both      | Verbal passive; adjective participles (Rule 3.3) are not flagged. In descriptive text, only a passive with a "by" agent. |
 | `STE-IMPERATIVE`   | Rule 5.3        | procedure | Numbered / list steps should be imperative.                                                    |
 | `STE-VERB-FORM`    | Rules 3.2 / 3.4 | both      | Progressive, perfect, modal+passive stacks.                                                    |
 | `STE-NOUN-CLUSTER` | Rule 2.1        | both      | Multi-word nouns longer than **3** words.                                                      |
+| `STE-ING-FORM`     | Rule 3.5        | both      | "-ing" form of an approved verb used as a verb (`before starting the build`).                 |
+| `STE-SEMICOLON`    | Rule 8.1        | both      | A semicolon outside code.                                                                      |
+| `STE-PARAGRAPH-LENGTH` | Rule 6.6    | description | A paragraph of more than **6** sentences.                                                   |
 
 
 **Severity policy (candidate-aware):** high-confidence parses → `error`;
@@ -271,6 +274,7 @@ includes `confidence`, `parse_cue`, `text_type`, and `rule_ref`.
 | `STE-PRONOUN-AMBIG`  | both        | WARNING                      | Ambiguous `it` / `this` / `these` / `those` / `they`.                             |
 | `STE-TOPIC-SENTENCE` | description | WARNING                      | Weak openers (pronoun/demonstrative start, fragment, coordination, meta-comment). |
 | `STE-POS-MISMATCH`   | both        | WARNING (ERROR if high-conf) | Approved dictionary POS vs spaCy usage; skips TN/TV and unapproved.               |
+| `STE-WORD-LIST-POS`  | both        | ERROR                        | A word-list technical noun used as a verb (Rule 1.7), or a technical verb used as a noun (Rule 1.13). |
 
 
 ## Disclaimer

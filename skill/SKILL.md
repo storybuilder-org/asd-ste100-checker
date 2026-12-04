@@ -95,10 +95,13 @@ Call it **before** a manual rewrite when findings are mostly vocabulary synonyms
 
 | Rule ID | Meaning |
 |---------|---------|
-| `STE-PASSIVE` | Verbal passive in procedures (Rule 3.6) |
+| `STE-PASSIVE` | Verbal passive in procedures; passive with a "by" agent in descriptions (Rule 3.6) |
 | `STE-IMPERATIVE` | Non-imperative procedural step (Rule 5.3) |
 | `STE-VERB-FORM` | Progressive / perfect / complex verb stack (Rules 3.2 / 3.4) |
 | `STE-NOUN-CLUSTER` | Multi-word noun longer than 3 words (Rule 2.1) |
+| `STE-ING-FORM` | "-ing" form of an approved verb used as a verb (Rule 3.5) |
+| `STE-SEMICOLON` | Semicolon outside code (Rule 8.1) |
+| `STE-PARAGRAPH-LENGTH` | Descriptive paragraph of more than 6 sentences (Rule 6.6) |
 
 ### Tier-3 rule IDs
 
@@ -107,6 +110,7 @@ Call it **before** a manual rewrite when findings are mostly vocabulary synonyms
 | `STE-PRONOUN-AMBIG` | Ambiguous pronoun (`it` / `this` / `these` / `those` / `they`) |
 | `STE-TOPIC-SENTENCE` | Weak description opener (topic not clear) |
 | `STE-POS-MISMATCH` | Approved POS clash (`verb↔noun` / `adj↔noun`); ERROR if high-confidence |
+| `STE-WORD-LIST-POS` | Word-list technical noun used as a verb (Rule 1.7), or technical verb used as a noun (Rule 1.13) |
 
 Result shapes: [references/result-format.md](references/result-format.md)  
 Project glossaries: [references/terminology-profiles.md](references/terminology-profiles.md)
