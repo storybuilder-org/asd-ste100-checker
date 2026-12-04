@@ -112,6 +112,7 @@ def test_path_in_a_code_span_is_one_name(path: str) -> None:
 @pytest.mark.parametrize("path", [
     r"%APPDATA%\uv\tools\asd-ste100-checker\Scripts\python.exe",
     "$HOME/.local/bin",
+    "${HOME}/bin",
 ])
 def test_path_that_starts_with_an_environment_variable_is_one_name(path: str) -> None:
     """Collaborator issue 325 design: `%APPDATA%\\uv\\tools\\...` was cut into words."""
