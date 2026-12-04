@@ -69,7 +69,7 @@ It also supplies backup pressure to the brake system during emergency operation.
 
 | Rule ID | Fix approach |
 |---------|--------------|
-| `STE-PASSIVE` | Rewrite procedures in active voice / imperative. Past participles used as adjectives (Rule 3.3) are not errors. |
+| `STE-PASSIVE` | Rewrite procedures in active voice / imperative. In descriptions, make the "by" agent the subject. Past participles used as adjectives (Rule 3.3) are not errors. |
 | `STE-IMPERATIVE` | Numbered steps must be commands (`Close the valve.`). |
 | `STE-VERB-FORM` | Drop progressive/perfect/modal+passive; use approved simple forms. |
 | `STE-NOUN-CLUSTER` | Keep multi-word nouns to ≤ 3 words. |

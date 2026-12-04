@@ -56,7 +56,7 @@ def test_ste_explain_finding() -> None:
     assert payload["rule_id"] == "STE-PASSIVE"
     assert payload["rule_ref"] == "Rule 3.6"
     assert payload["default_severity"] == "error"
-    assert payload["text_type_scope"] == "procedure"
+    assert payload["text_type_scope"] == "both"
     assert payload["fix_hints"]
     assert payload["pdf_rule"] is not None
     assert payload["pdf_rule"]["rule_id"] == "Rule 3.6"

@@ -156,6 +156,62 @@ def heading_spans(text: str) -> list[tuple[int, int]]:
     return spans
 
 
+_COMMENT_LINE = re.compile(r"^\s*<!--.*-->\s*$")
+
+
+def paragraph_spans(text: str, markdown: bool) -> list[tuple[int, int]]:
+    """(start, end) of each paragraph: lines of text between blank lines.
+
+    With ``markdown``, a heading, a table row, a fenced code block and a
+    comment line are not part of a paragraph, and each list item starts a
+    new paragraph.
+    """
+    spans: list[tuple[int, int]] = []
+    start: int | None = None
+    end = 0
+    fence: str | None = None
+    offset = 0
+
+    def _close() -> None:
+        nonlocal start
+        if start is not None:
+            spans.append((start, end))
+        start = None
+
+    for line in text.splitlines(keepends=True):
+        here = offset
+        offset += len(line)
+        body = line.rstrip("\r\n")
+        if markdown:
+            stripped = line.strip()
+            if fence is not None:
+                if stripped.startswith(fence) and set(stripped) == {fence[0]}:
+                    fence = None
+                continue
+            opened = _FENCE_OPEN.match(line)
+            if opened:
+                _close()
+                fence = opened.group(1)
+                continue
+            if (
+                _HEADING.match(line)
+                or line.lstrip().startswith("|")
+                or _COMMENT_LINE.match(line)
+            ):
+                _close()
+                continue
+            if _LIST_ITEM.match(line):
+                _close()
+        if not body.strip():
+            _close()
+            continue
+        if start is None:
+            start = here
+        end = here + len(body)
+    _close()
+    return spans
+
+
 def prepare_markdown(
     text: str,
 ) -> tuple[str, list[int], list[tuple[int, int]], list[tuple[int, int]]]:

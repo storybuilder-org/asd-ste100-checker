@@ -15,7 +15,7 @@ import spacy
 from spacy.language import Language
 from spacy.tokens import Doc
 
-from ste100.core.markdown import heading_spans, prepare_markdown
+from ste100.core.markdown import heading_spans, paragraph_spans, prepare_markdown
 from ste100.core.schema import AnalysisResult, Finding, Severity, TextType
 from ste100.dictionary.engine import DictionaryEngine, is_code_name, resolve_engine
 from ste100.rules.context import AnalysisContext
@@ -331,6 +331,7 @@ def _analyze_text(
     code_spans: list[tuple[int, int]] = []
     code_words: list[tuple[int, int]] = []
     headings: list[tuple[int, int]] = []
+    paragraphs = paragraph_spans(text, markdown)
     if markdown:
         headings = heading_spans(text)
         text, starts, code_spans, code_words = prepare_markdown(text)
@@ -347,6 +348,7 @@ def _analyze_text(
         name_tokens=name_tokens,
         code_word_tokens=code_word_tokens,
         heading_spans=tuple(headings),
+        paragraph_spans=tuple(paragraphs),
         markdown=markdown,
     )
 

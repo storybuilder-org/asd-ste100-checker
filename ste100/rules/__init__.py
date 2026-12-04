@@ -7,11 +7,17 @@ from ste100.rules.semantic import (
     check_pronoun_ambiguity,
     check_semantic,
     check_topic_sentence,
+    check_word_list_pos,
 )
 from ste100.rules.sentence import check_one_instruction, check_sentence_length
-from ste100.rules.structural import check_units_format
+from ste100.rules.structural import (
+    check_paragraph_length,
+    check_semicolon,
+    check_units_format,
+)
 from ste100.rules.syntax import (
     check_imperative,
+    check_ing_form,
     check_noun_cluster,
     check_passive,
     check_syntax,
@@ -25,18 +31,22 @@ __all__ = [
     "RULES",
     "RuleRegistration",
     "check_imperative",
+    "check_ing_form",
     "check_noun_cluster",
     "check_one_instruction",
+    "check_paragraph_length",
     "check_passive",
     "check_pos_mismatch",
     "check_pronoun_ambiguity",
     "check_semantic",
+    "check_semicolon",
     "check_sentence_length",
     "check_syntax",
     "check_topic_sentence",
     "check_units_format",
     "check_verb_form",
     "check_vocabulary",
+    "check_word_list_pos",
     "get_all_checks",
     "get_rule_meta",
 ]

@@ -10,11 +10,17 @@ from ste100.rules.semantic import (
     check_pos_mismatch,
     check_pronoun_ambiguity,
     check_topic_sentence,
+    check_word_list_pos,
 )
 from ste100.rules.sentence import check_one_instruction, check_sentence_length
-from ste100.rules.structural import check_units_format
+from ste100.rules.structural import (
+    check_paragraph_length,
+    check_semicolon,
+    check_units_format,
+)
 from ste100.rules.syntax import (
     check_imperative,
+    check_ing_form,
     check_noun_cluster,
     check_passive,
     check_verb_form,
@@ -66,10 +72,11 @@ RULES: dict[str, RuleRegistration] = {
         check=check_sentence_length,
         severity=Severity.ERROR,
         description=(
-            "Procedural sentences max 20 words; descriptive max 25 words (Rule 2.2)."
+            "Procedural sentences max 20 words (Rule 5.1); descriptive max 25 "
+            "words (Rule 6.3)."
         ),
         title="Sentence length",
-        rule_ref="Rule 2.2 / 5.1 / 6.1",
+        rule_ref="Rule 5.1 / 6.3",
         fix_hints=("Split into shorter sentences that stay within the word limit.",),
         text_type_scope="both",
     ),
@@ -98,13 +105,34 @@ RULES: dict[str, RuleRegistration] = {
         fix_hints=("Insert a space between the number and the unit (e.g. 10 mm).",),
         text_type_scope="both",
     ),
+    "STE-SEMICOLON": RuleRegistration(
+        rule_id="STE-SEMICOLON",
+        check=check_semicolon,
+        severity=Severity.ERROR,
+        description="Do not use the semicolon (Rule 8.1).",
+        title="Semicolon",
+        rule_ref="Rule 8.1",
+        fix_hints=("Write two sentences in place of the semicolon.",),
+        text_type_scope="both",
+    ),
+    "STE-PARAGRAPH-LENGTH": RuleRegistration(
+        rule_id="STE-PARAGRAPH-LENGTH",
+        check=check_paragraph_length,
+        severity=Severity.ERROR,
+        description="Descriptive paragraphs max six sentences (Rule 6.6).",
+        title="Paragraph length",
+        rule_ref="Rule 6.6",
+        fix_hints=("Divide the paragraph into two smaller paragraphs.",),
+        text_type_scope="description",
+    ),
     "STE-PASSIVE": RuleRegistration(
         rule_id="STE-PASSIVE",
         check=check_passive,
         severity=Severity.ERROR,
         description=(
             "Prefer active voice in procedures; verbal passive is flagged "
-            "(Rule 3.6). Candidate-aware severity."
+            "(Rule 3.6). In descriptions, only a passive with a 'by' agent is "
+            "flagged. Candidate-aware severity."
         ),
         title="Active voice (passive detected)",
         rule_ref="Rule 3.6",
@@ -112,7 +140,7 @@ RULES: dict[str, RuleRegistration] = {
             "Rewrite in active voice.",
             "In procedures, prefer an imperative instruction.",
         ),
-        text_type_scope="procedure",
+        text_type_scope="both",
     ),
     "STE-IMPERATIVE": RuleRegistration(
         rule_id="STE-IMPERATIVE",
@@ -143,6 +171,21 @@ RULES: dict[str, RuleRegistration] = {
             "Use infinitive, imperative, simple present/past/future, or past "
             "participle as adjective only.",
             "Avoid progressive, perfect, and modal+passive stacks.",
+        ),
+        text_type_scope="both",
+    ),
+    "STE-ING-FORM": RuleRegistration(
+        rule_id="STE-ING-FORM",
+        check=check_ing_form,
+        severity=Severity.ERROR,
+        description=(
+            "Use the \"-ing\" form of a verb only as a technical noun or as a "
+            "modifier in a technical noun (Rule 3.5)."
+        ),
+        title="\"-ing\" form",
+        rule_ref="Rule 3.5",
+        fix_hints=(
+            "Use a different construction: 'before you start', not 'before starting'.",
         ),
         text_type_scope="both",
     ),
@@ -202,6 +245,22 @@ RULES: dict[str, RuleRegistration] = {
         fix_hints=(
             "Use the approved part of speech.",
             "Rewrite with an approved alternative for the intended sense.",
+        ),
+        text_type_scope="both",
+    ),
+    "STE-WORD-LIST-POS": RuleRegistration(
+        rule_id="STE-WORD-LIST-POS",
+        check=check_word_list_pos,
+        severity=Severity.ERROR,
+        description=(
+            "A word-list technical noun is not a verb (Rule 1.7), and a "
+            "word-list technical verb is not a noun (Rule 1.13)."
+        ),
+        title="Word-list part of speech",
+        rule_ref="Rule 1.7 / 1.13",
+        fix_hints=(
+            "Use the word in the part of speech of its word-list entry.",
+            "Rewrite with an approved verb (or noun) for the intended sense.",
         ),
         text_type_scope="both",
     ),

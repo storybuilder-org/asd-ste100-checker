@@ -448,6 +448,12 @@ class DictionaryEngine:
                 return matches[0], True
         return None, True
 
+    def exact_records(self, word: str) -> list[DictionaryRecord]:
+        """The senses listed for this exact form (a headword or an inflection),
+        without the lemma fallbacks of :meth:`lookup_records`."""
+        self.ensure_loaded()
+        return list(self._index_by_pos.get(_normalize_key(word), []))
+
     def has_approved_sense(self, word: str) -> bool:
         """True if any recorded sense of the form is approved."""
         return any(r.status in _APPROVED_STATUSES for r in self.lookup_records(word))

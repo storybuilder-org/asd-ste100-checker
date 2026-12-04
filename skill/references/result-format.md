@@ -21,10 +21,13 @@ Tier-2 / Tier-3 findings include evidence keys: `confidence`, `parse_cue`, `text
 
 | `rule_id` | STE ref | Typical scope |
 |-----------|---------|---------------|
-| `STE-PASSIVE` | Rule 3.6 | procedure |
+| `STE-PASSIVE` | Rule 3.6 | both (description: "by" agent only) |
 | `STE-IMPERATIVE` | Rule 5.3 | procedure |
 | `STE-VERB-FORM` | Rule 3.2 / 3.4 | both |
 | `STE-NOUN-CLUSTER` | Rule 2.1 | both |
+| `STE-ING-FORM` | Rule 3.5 | both |
+| `STE-SEMICOLON` | Rule 8.1 | both |
+| `STE-PARAGRAPH-LENGTH` | Rule 6.6 | description |
 
 ### Tier-3 rule IDs
 
@@ -33,6 +36,7 @@ Tier-2 / Tier-3 findings include evidence keys: `confidence`, `parse_cue`, `text
 | `STE-PRONOUN-AMBIG` | STE pronoun clarity | both |
 | `STE-TOPIC-SENTENCE` | STE topic sentence | description |
 | `STE-POS-MISMATCH` | Rule 1.2 / 1.3 | both (ERROR if high-conf) |
+| `STE-WORD-LIST-POS` | Rule 1.7 / 1.13 | both |
 
 `ste_suggest_semantic_review` returns Tier-3 findings only, plus a host-agent `prompt`. Semantic WARNINGs alone do not make `compliant` false.
 

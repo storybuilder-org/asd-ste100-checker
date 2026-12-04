@@ -683,8 +683,8 @@
     {
       "id": "E53",
       "kind": "engine",
-      "intent": "Descriptive passive is gated off",
-      "text": "The valve is closed by the operator.",
+      "intent": "Descriptive passive without a 'by' agent is gated off (Rule 3.6: the agent is unknown)",
+      "text": "The valve is closed after the test.",
       "text_type": "description",
       "expect": {
         "forbid_rule_ids": [

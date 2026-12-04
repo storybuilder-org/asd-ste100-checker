@@ -6,7 +6,14 @@ from typing import Never
 
 from spacy.tokens import Doc, Span, Token
 
-from ste100.core.schema import Finding, Severity, Suggestion, TextType, WordStatus
+from ste100.core.schema import (
+    DictionaryRecord,
+    Finding,
+    Severity,
+    Suggestion,
+    TextType,
+    WordStatus,
+)
 from ste100.rules.context import AnalysisContext
 from ste100.rules.spacy_util import (
     content_tokens,
@@ -18,6 +25,7 @@ from ste100.rules.spacy_util import (
 RULE_PRONOUN = "STE-PRONOUN-AMBIG"
 RULE_TOPIC = "STE-TOPIC-SENTENCE"
 RULE_POS = "STE-POS-MISMATCH"
+RULE_WORD_LIST_POS = "STE-WORD-LIST-POS"
 
 _SINGULAR_PRONOUNS = frozenset({"it", "this"})
 _PLURAL_PRONOUNS = frozenset({"these", "those", "they"})
@@ -549,6 +557,190 @@ def check_pos_mismatch(doc: Doc, context: AnalysisContext) -> list[Finding]:
                 )
             )
             seen.add(token.i)
+    return findings
+
+
+# Places of a noun: a word in one of them is not a clear verb.
+_NOMINAL_DEPS = frozenset(
+    {
+        "nsubj", "nsubjpass", "dobj", "pobj", "appos", "dative", "attr",
+        "npadvmod", "compound", "amod", "nmod", "poss",
+    }
+)
+# Dependents after a verb that complete it: an object, a preposition, an
+# adverb, a clause.
+_COMPLEMENT_DEPS = frozenset(
+    {
+        "dobj", "dative", "prep", "advmod", "advcl", "ccomp", "xcomp", "prt",
+        "neg", "acomp", "attr", "oprd", "npadvmod",
+    }
+)
+# Places of a clear noun, with a determiner or a possessive in front of it.
+_NOUN_DEPS = frozenset({"nsubj", "nsubjpass", "dobj", "pobj", "attr", "conj", "appos"})
+
+
+def _word_list_only(
+    records: list[DictionaryRecord], status: WordStatus, pos: str, words: set[str]
+) -> DictionaryRecord | None:
+    """The word-list record of ``status`` if the dictionary and the word lists
+    have no sense of the form in the other part of speech, ``pos``."""
+    if any((r.part_of_speech or "").lower() == pos for r in records):
+        return None
+    return next(
+        (r for r in records if r.status is status and r.word.strip().lower() in words),
+        None,
+    )
+
+
+def _subject(token: Token) -> Token | None:
+    """The subject of a verb, or of the verb that it is joined to by "and"."""
+    for verb in (token, token.head if token.dep_ == "conj" else None):
+        if verb is None or verb.pos_ not in {"VERB", "AUX"}:
+            continue
+        for child in verb.children:
+            if child.dep_ in {"nsubj", "nsubjpass"}:
+                return child
+    return None
+
+
+def _clear_verb(token: Token) -> bool:
+    """True if the parse makes ``token`` a verb with no doubt.
+
+    The parser often reads a noun as a verb in a list of nouns, a table cell
+    or before a number ("lines 207 to 251"). So a word with the dependents of
+    a noun ("the card labels") is not a verb, and each form needs its own cue:
+
+    - a past participle: a passive or perfect auxiliary ("was reviewed");
+    - an "-ing" form: an object ("setting the field");
+    - a base form: a modal or "do" ("would not update"), or the imperative at
+      the start of a sentence, with an object ("Review the design.");
+    - a present or past form: a subject, and an object, a preposition, an
+      adverb or a clause after it ("The reviewer reviews the design."). The
+      "-s" form is also the form of a plural noun, so its subject must be
+      singular, and not a capitalized word just in front of it ("Character
+      fields"). The plural present form must not have a singular noun as its
+      subject ("host name, server details").
+    """
+    if token.pos_ != "VERB" or token.dep_ in _NOMINAL_DEPS:
+        return False
+    doc = token.doc
+    nxt = doc[token.i + 1] if token.i + 1 < len(doc) else None
+    if nxt is not None and any(ch.isdigit() for ch in nxt.text):
+        return False  # a label and a number: "line 203", "tests BT-005"
+    if token.text[:1].isupper() and nxt is not None and nxt.text[:1].isupper():
+        return False  # a name of more than one word: "Setting Builder"
+    kids = list(token.children)
+    deps = {c.dep_ for c in kids}
+    if deps & {"det", "compound", "amod", "poss", "nummod"}:
+        return False  # the dependents of a noun: "the card labels"
+    tag = token.tag_
+    if tag == "VBN":
+        return bool(deps & {"auxpass", "aux"})
+    if tag == "VBG":
+        return "dobj" in deps
+    if tag == "VB":
+        if any(c.dep_ in {"aux", "neg"} and (c.tag_ == "MD" or c.lemma_ == "do") for c in kids):
+            return True
+        first = next((t for t in token.sent if not t.is_space and not t.is_punct), None)
+        return (
+            token.dep_ == "ROOT"
+            and first is not None
+            and first.i == token.i
+            and "dobj" in deps
+            and not deps & {"nsubj", "nsubjpass"}
+        )
+    if tag not in {"VBZ", "VBD", "VBP"}:
+        return False
+    if not any(c.i > token.i and c.dep_ in _COMPLEMENT_DEPS for c in kids):
+        return False
+    subject = _subject(token)
+    if subject is None:
+        return False
+    if tag == "VBZ":
+        # Also the form of a plural noun ("Character fields", "repairs outlines").
+        if subject.tag_ not in {"NN", "NNP", "PRP", "WDT"} and subject.pos_ != "PRON":
+            return False
+        if subject.i == token.i - 1 and subject.text[:1].isupper():
+            return False
+    if tag == "VBP" and subject.tag_ in {"NN", "NNP"}:
+        return False  # "host name, server details": a singular noun before
+    return True
+
+
+def _clear_noun(token: Token) -> bool:
+    if token.pos_ != "NOUN" or token.tag_ not in {"NN", "NNS"}:
+        return False
+    if token.dep_ not in _NOUN_DEPS:
+        return False
+    return any(c.dep_ in {"det", "poss"} for c in token.children)
+
+
+def check_word_list_pos(doc: Doc, context: AnalysisContext) -> list[Finding]:
+    """Flag a word-list technical noun used as a verb (Rule 1.7) and a
+    word-list technical verb used as a noun (Rule 1.13).
+
+    "The reviewer reviews the design." with ``review`` listed only as a noun.
+    Not flagged: a word that the dictionary or a word list also has in the
+    part of speech used, a name or a word in code, a term of more than one
+    word, and a heading. A verb needs a subject, an auxiliary or an object; a
+    noun needs a determiner or a possessive.
+    """
+    engine = context.dictionary
+    words = engine.glossary_words
+    if not words:
+        return []
+    findings: list[Finding] = []
+    for sent in doc.sents:
+        if is_heading_or_label(sent):
+            continue
+        if any(a <= sent.start_char < b for a, b in context.heading_spans):
+            continue
+        for token in sent:
+            if (
+                token.i in context.term_tokens
+                or token.i in context.name_tokens
+                or token.i in context.code_word_tokens
+            ):
+                continue
+            if token.pos_ == "VERB":  # tested with _clear_verb after the lookup
+                status, other, rule_ref, used = (
+                    WordStatus.TECHNICAL_NOUN, "verb", "Rule 1.7", "verb")
+            elif _clear_noun(token):
+                status, other, rule_ref, used = (
+                    WordStatus.TECHNICAL_VERB, "noun", "Rule 1.13", "noun")
+            else:
+                continue
+            records = engine.lookup_records(token.text)
+            if not records and token.lemma_.lower() != token.text.lower():
+                records = engine.lookup_records(token.lemma_)
+            record = _word_list_only(records, status, other, words)
+            if record is None:
+                continue
+            if used == "verb" and not _clear_verb(token):
+                continue
+            listed = "technical noun" if used == "verb" else "technical verb"
+            findings.append(
+                Finding(
+                    rule_id=RULE_WORD_LIST_POS,
+                    severity=Severity.ERROR,
+                    message=(
+                        f"'{record.word}' is in the word list only as a {listed}. "
+                        f"Do not use '{token.text}' as a {used} ({rule_ref})."
+                    ),
+                    start=token.idx,
+                    end=token.idx + len(token.text),
+                    sentence=sentence_index(doc, sent),
+                    evidence={
+                        "rule_ref": rule_ref,
+                        "word": token.text,
+                        "entry": record.word,
+                        "listed_pos": "noun" if used == "verb" else "verb",
+                        "observed_pos": used,
+                        "parse_cue": f"{token.tag_}/{token.dep_}",
+                    },
+                    suggestions=[],
+                )
+            )
     return findings
 
 

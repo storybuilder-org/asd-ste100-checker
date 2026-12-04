@@ -7,7 +7,7 @@ from typing import Never
 
 from spacy.tokens import Doc, Span, Token
 
-from ste100.core.schema import Finding, Severity, Suggestion, TextType
+from ste100.core.schema import Finding, Severity, Suggestion, TextType, WordStatus
 from ste100.rules.context import AnalysisContext
 from ste100.rules.spacy_util import (
     content_tokens,
@@ -21,6 +21,7 @@ RULE_PASSIVE = "STE-PASSIVE"
 RULE_IMPERATIVE = "STE-IMPERATIVE"
 RULE_VERB_FORM = "STE-VERB-FORM"
 RULE_NOUN_CLUSTER = "STE-NOUN-CLUSTER"
+RULE_ING_FORM = "STE-ING-FORM"
 
 MAX_NOUN_CLUSTER = 3
 
@@ -176,13 +177,59 @@ def _passive_verbs(sent: Span) -> list[tuple[Token, str, bool]]:
     return hits
 
 
-def check_passive(doc: Doc, context: AnalysisContext) -> list[Finding]:
-    """Flag verbal passive voice in procedures (Rule 3.6).
+def _description_passives(doc: Doc, context: AnalysisContext) -> list[Finding]:
+    """Passives with a "by" agent in descriptive text: the agent is known."""
+    findings: list[Finding] = []
+    for sent in doc.sents:
+        if is_non_prose(sent):
+            continue
+        for verb, cue, _high in _passive_verbs(sent):
+            if "agent" not in cue.split("+"):
+                continue
+            if verb.i in context.name_tokens or verb.i in context.code_word_tokens:
+                continue
+            agent = next(c for c in verb.children if c.dep_ == "agent")
+            if not any(c.dep_ == "pobj" for c in agent.children):
+                continue
+            findings.append(
+                Finding(
+                    rule_id=RULE_PASSIVE,
+                    severity=Severity.ERROR,
+                    message=(
+                        f"The agent of the passive '{verb.text}' is known "
+                        f"('{agent.text} ...'). Use the active voice (Rule 3.6)."
+                    ),
+                    start=verb.idx,
+                    end=verb.idx + len(verb.text),
+                    sentence=sentence_index(doc, sent),
+                    evidence={
+                        "confidence": 0.9,
+                        "parse_cue": cue,
+                        "text_type": TextType.DESCRIPTION.value,
+                        "rule_ref": "Rule 3.6",
+                        "step_context": False,
+                    },
+                    suggestions=[
+                        Suggestion(
+                            replacement="Rewrite in active voice, with the agent as the subject",
+                            confidence=0.9,
+                            automatic=False,
+                        )
+                    ],
+                )
+            )
+    return findings
 
-    Descriptive text: skip (prefer skip when agent unknown / descriptive).
+
+def check_passive(doc: Doc, context: AnalysisContext) -> list[Finding]:
+    """Flag verbal passive voice (Rule 3.6).
+
+    Procedures: each verbal passive. Descriptive text may use the passive
+    only if the agent is unknown, so there only a passive with a "by" agent
+    is flagged ("The file is read by the reviewer.").
     """
     if context.text_type is TextType.DESCRIPTION:
-        return []
+        return _description_passives(doc, context)
     if context.text_type is not TextType.PROCEDURE:
         _exhaustive: Never = context.text_type
         raise AssertionError(f"Unhandled TextType: {_exhaustive}")
@@ -440,6 +487,77 @@ def check_verb_form(doc: Doc, context: AnalysisContext) -> list[Finding]:
                             automatic=False,
                         )
                     ],
+                )
+            )
+    return findings
+
+
+_VERB_STATUSES = frozenset({WordStatus.APPROVED, WordStatus.TECHNICAL_VERB})
+
+
+def _is_progressive(token: Token) -> bool:
+    """The progressive that STE-VERB-FORM reports (Rules 3.2 / 3.4)."""
+    if token.pos_ != "VERB" or token.dep_ in {"amod", "compound", "acl"}:
+        return False
+    return token.dep_ == "ROOT" or any(
+        c.dep_ == "aux" and c.lemma_ in _BE_LEMMAS for c in token.children
+    )
+
+
+def check_ing_form(doc: Doc, context: AnalysisContext) -> list[Finding]:
+    """Flag the "-ing" form of an approved verb used as a verb or a gerund
+    (Rule 3.5): "Run the check before starting the build."
+
+    Not flagged: an "-ing" word that the dictionary or a word list has as a
+    word of its own ("opening", "missing", "during"), a modifier in a
+    technical noun ("grinding wheel"), a name or a word in code, a heading,
+    and the progressive that STE-VERB-FORM reports. An "-ing" form that the
+    dictionary does not resolve to an approved verb is left to Rule 1.1.
+    """
+    engine = context.dictionary
+    findings: list[Finding] = []
+    for sent in doc.sents:
+        if is_heading_or_label(sent):
+            continue
+        if any(a <= sent.start_char < b for a, b in context.heading_spans):
+            continue
+        for token in sent:
+            if token.tag_ != "VBG" or not token.text.lower().endswith("ing"):
+                continue
+            if (
+                token.i in context.name_tokens
+                or token.i in context.code_word_tokens
+                or token.i in context.term_tokens
+            ):
+                continue
+            if token.dep_ in {"amod", "compound"} or _is_progressive(token):
+                continue
+            if engine.exact_records(token.text):
+                continue  # a word of its own, approved or not
+            record, _known = engine.lookup_sense(token.text, "verb")
+            if record is None or record.status not in _VERB_STATUSES:
+                continue
+            if (record.part_of_speech or "").lower() != "verb":
+                continue
+            findings.append(
+                Finding(
+                    rule_id=RULE_ING_FORM,
+                    severity=Severity.ERROR,
+                    message=(
+                        f"Do not use '{token.text}', the \"-ing\" form of the verb "
+                        f"'{record.word}', as a verb. Use a different construction "
+                        "(Rule 3.5)."
+                    ),
+                    start=token.idx,
+                    end=token.idx + len(token.text),
+                    sentence=sentence_index(doc, sent),
+                    evidence={
+                        "rule_ref": "Rule 3.5",
+                        "word": token.text,
+                        "verb": record.word,
+                        "parse_cue": f"{token.tag_}/{token.dep_}",
+                    },
+                    suggestions=[],
                 )
             )
     return findings

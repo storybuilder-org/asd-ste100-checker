@@ -28,5 +28,7 @@ class AnalysisContext:
     code_word_tokens: frozenset[int] = field(default_factory=frozenset)
     # (start, end) of each Markdown heading line.
     heading_spans: tuple[tuple[int, int], ...] = ()
+    # (start, end) of each paragraph (ste100.core.markdown.paragraph_spans).
+    paragraph_spans: tuple[tuple[int, int], ...] = ()
     # True if the text was read as Markdown.
     markdown: bool = False
