@@ -13,7 +13,8 @@ from __future__ import annotations
 
 import re
 
-_FENCE_OPEN = re.compile(r"^ {0,3}(`{3,}|~{3,})")
+# A fence may have any indentation, so a block under a list item is code too.
+_FENCE_OPEN = re.compile(r"^\s*(`{3,}|~{3,})")
 _CODE_SPAN = re.compile(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)")
 _HEADING = re.compile(r"^( {0,3}#{1,6})(?=\s|$)")
 # A list item: "- ", "* ", "+ " or "1. " at the start of a line.
@@ -234,9 +235,10 @@ def prepare_markdown(
 ) -> tuple[str, list[int], list[tuple[int, int]], list[tuple[int, int]]]:
     """Return the prepared text, the sentence starts, and the code-span ranges.
 
-    - In a fenced code block and in a code span that holds code, each name is
-      kept and returned as a name; the numbers and punctuation between the
-      names become spaces. Nothing that could be a name is left out.
+    - A fenced code block is left out of the check (process #24): each of its
+      lines becomes spaces. :func:`code_blocks` lists the blocks.
+    - In a code span that holds code, each name is kept and returned as a
+      name; the numbers and punctuation between the names become spaces.
     - A heading marker, a table pipe, a table delimiter row, a fence line and
       the markup of a link become spaces.
     - A sentence starts at each heading, at each table cell, and at the first
@@ -259,14 +261,7 @@ def prepare_markdown(
                 fence = None
                 new_block = True
                 continue
-            # Code: each name is checked, and each is its own sentence, so the
-            # sentence rules do not read a line of code as prose.
-            chars = [" " if ch not in "\r\n" else ch for ch in line]
-            for a, b, is_name in _words_in_code(line):
-                chars[a:b] = line[a:b]
-                (names if is_name else code_words).append((here + a, here + b))
-                starts.append(here + a)
-            out.append("".join(chars))
+            out.append(_blank(line))  # code is not checked
             continue
         opened = _FENCE_OPEN.match(line)
         if opened:
@@ -334,3 +329,29 @@ def prepare_markdown(
     result = "".join(out)
     assert len(result) == len(text)
     return result, starts, names, code_words
+
+
+def code_blocks(text: str) -> list[dict]:
+    """The first and last line (from 1) of each fenced code block.
+
+    A block runs from its opening fence line to its closing fence line, or to
+    the end of the text when no line closes it.
+    """
+    blocks: list[dict] = []
+    fence: str | None = None
+    first = 0
+    lines = text.splitlines()
+    for number, line in enumerate(lines, start=1):
+        if fence is not None:
+            stripped = line.strip()
+            if stripped.startswith(fence) and set(stripped) == {fence[0]}:
+                blocks.append({"first_line": first, "last_line": number})
+                fence = None
+            continue
+        opened = _FENCE_OPEN.match(line)
+        if opened:
+            fence = opened.group(1)
+            first = number
+    if fence is not None:
+        blocks.append({"first_line": first, "last_line": max(len(lines), first)})
+    return blocks

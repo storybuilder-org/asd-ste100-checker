@@ -7,6 +7,14 @@ and this project aims to follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Fenced code blocks are not checked** (storybuilder-org/process#24). With
+  `--markdown`, each line of a fenced code block is left out of the check, and
+  a fence may have any indentation, so a block under a list item counts. The
+  result lists each skipped block in `code_blocks`, with its first and last
+  line. Code spans in a sentence are still checked.
+
 ### Fixed
 
 - **Part-of-speech senses are no longer collapsed.** The dictionary indexed one

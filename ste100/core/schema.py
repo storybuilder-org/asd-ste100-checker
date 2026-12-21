@@ -79,6 +79,8 @@ class AnalysisResult(BaseModel):
     summary: dict = {}
     # Each part of the text: type, first_line, last_line, checked.
     parts: list[dict] = []
+    # Each fenced code block, which is not checked: first_line, last_line.
+    code_blocks: list[dict] = []
     # SHA-256 of the examined text, with LF line ends.
     source_sha256: str | None = None
     # The git commit from which the checker was installed, if known.
