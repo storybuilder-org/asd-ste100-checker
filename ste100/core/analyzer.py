@@ -15,7 +15,7 @@ import spacy
 from spacy.language import Language
 from spacy.tokens import Doc
 
-from ste100.core.markdown import heading_spans, paragraph_spans, prepare_markdown
+from ste100.core.markdown import code_blocks, heading_spans, paragraph_spans, prepare_markdown
 from ste100.core.schema import AnalysisResult, Finding, Severity, TextType
 from ste100.dictionary.engine import DictionaryEngine, is_code_name, resolve_engine
 from ste100.rules.context import AnalysisContext
@@ -266,8 +266,9 @@ def analyze(
     With ``markdown``, a mark line ``<!-- ste100: <type> -->`` starts a part.
     Each part is checked with the text type of its mark; a ``plain-english``
     part gets no rules. The text in front of the first mark has ``text_type``.
-    The result lists every part, the SHA-256 of the text (with LF line ends)
-    and the git commit of the checker.
+    The result lists every part, each fenced code block (which is not
+    checked), the SHA-256 of the text (with LF line ends) and the git commit
+    of the checker.
     """
     requested = _parse_text_type(text_type)
     engine = resolve_engine(dictionary, glossary_path)
@@ -275,13 +276,15 @@ def analyze(
     lines = text.splitlines(keepends=True)
     parts = _find_parts(lines, requested.value) if markdown else []
     has_marks = len(parts) > 1 or any(_MARK.match(line) for line in lines)
+    blocks = code_blocks(text) if markdown else []
 
     if not has_marks:
         result = _analyze_text(text, requested, engine, markdown)
         parts = [{"type": result.text_type.value, "first_line": 1,
                   "last_line": max(len(lines), 1), "checked": True}]
         return result.model_copy(update={
-            "parts": parts, "source_sha256": sha, "checker_commit": checker_commit()})
+            "parts": parts, "code_blocks": blocks, "source_sha256": sha,
+            "checker_commit": checker_commit()})
 
     # One run for each text type, with the other parts and the mark lines
     # replaced by spaces, so the offsets of the findings stay correct.
@@ -314,6 +317,7 @@ def analyze(
         findings=findings,
         summary=summary,
         parts=parts,
+        code_blocks=blocks,
         source_sha256=sha,
         checker_commit=checker_commit(),
     )
