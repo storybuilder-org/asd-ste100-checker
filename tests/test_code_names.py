@@ -284,17 +284,14 @@ def test_number_or_symbols_in_a_code_span_is_not_a_name(span: str) -> None:
             if f.evidence.get("status") == "name_not_in_glossary"] == []
 
 
-def test_each_name_in_a_fenced_code_block_is_checked() -> None:
-    """A code block is not left out. Each name in it is checked against the
-    glossaries; the fence lines are markup."""
+def test_a_fenced_code_block_is_not_checked() -> None:
+    """process #24: a code block is left out of the check. Other steps of the
+    process check a design's code."""
     text = "Do the test.\n\n```csharp\nvar x = Foo.Bar(1);\n```\n"
     fence_start = text.index("```")
     findings = [f for f in analyze(text, text_type="procedure", markdown=True).findings
                 if f.start >= fence_start]
-    names = [text[f.start : f.end] for f in findings
-             if f.evidence.get("status") == "name_not_in_glossary"]
-    # 'var' and 'x' are not in the dictionary, so they are names.
-    assert names == ["var", "x", "Foo", "Bar"]
+    assert findings == []
 
 
 @pytest.mark.parametrize(
@@ -308,8 +305,9 @@ def test_each_name_in_a_fenced_code_block_is_checked() -> None:
     ],
 )
 def test_url_or_path_in_code_is_one_name(code: str, name: str) -> None:
-    """A URL or a path inside code is one name, not cut into its words."""
-    for text in (f"Run this.\n\n```\n{code}\n```\n", f"Run `{code}` now.\n"):
+    """A URL or a path inside code is one name, not cut into its words.
+    Code in a fenced block is not checked (process #24), so only a code span."""
+    for text in (f"Run `{code}` now.\n",):
         start = text.index(name)
         end = start + len(name)
         spans = [(f.start, f.end) for f in _vocab(text, markdown=True)
